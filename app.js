@@ -113,7 +113,9 @@
     const links=platforms.map(([key,label])=>{
       const raw=String(business.socialLinks?.[key]||'').trim();
       if(!raw)return '';
-      try{const url=new URL(raw);if(!['http:','https:'].includes(url.protocol))return '';return `<a class="social-link social-${key}" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${label}" title="${label}">${iconFor[key]}</a>`;}catch{return '';}
+      const value=raw.replace(/^@/,'').trim();
+      const profileUrl=/^https?:\/\//i.test(value)?value:/^(www\.)?(instagram\.com|facebook\.com|youtube\.com|youtu\.be)\//i.test(value)?`https://${value}`:`https://${key==='youtube'?'www.youtube.com':key==='facebook'?'www.facebook.com':'www.instagram.com'}/${value}`;
+      try{const url=new URL(profileUrl);if(!['http:','https:'].includes(url.protocol))return '';return `<a class="social-link social-${key}" href="${esc(url.href)}" target="_blank" rel="noopener noreferrer" aria-label="Abrir ${label}" title="${label}">${iconFor[key]}</a>`;}catch{return '';}
     }).join('');
     container.innerHTML=links;
     container.hidden=!links;
@@ -750,6 +752,7 @@
     const unavailable=Boolean(dish.outOfStock);
     const affiliate=isAffiliateCategory(dish.category);
     const service=isServiceCategory(dish.category);
+    $('#preferenceToggle').hidden=isCategoryActionHidden(dish.category,'preference');
     const affiliateLink=String(dish.affiliateUrl||'').trim();
     addButton.hidden=unavailable||affiliate||service||isCategoryActionHidden(dish.category,'add');
     if(unavailable)$('#detailPrice').insertAdjacentHTML('afterend','<p class="stock-notice">Este produto está em falta no momento.</p>');
@@ -1175,7 +1178,7 @@
   const configViews=Object.fromEntries(configSections.map(([id],index)=>{const panel=document.createElement('div');panel.className='config-view form-grid';panel.dataset.configViewPanel=id;panel.hidden=index!==0;return[id,panel];}));
   const configBrandView=configViews.brand;const configMoreView=configViews.more;
   const configFormGrid=configPanel.querySelector('.form-grid');
-  configViews.social.innerHTML='<label class="wide">Instagram<input id="configInstagram" type="url" inputmode="url" placeholder="https://instagram.com/seuperfil"></label><label class="wide">Facebook<input id="configFacebook" type="url" inputmode="url" placeholder="https://facebook.com/suapagina"></label><label class="wide">YouTube<input id="configYoutube" type="url" inputmode="url" placeholder="https://youtube.com/@seucanal"></label><small class="wide">Cole o endereço completo de cada perfil. Os ícones aparecem na tela inicial quando houver um link salvo.</small>';
+  configViews.social.innerHTML='<label class="wide">Instagram<input id="configInstagram" type="text" inputmode="text" placeholder="@seuperfil ou instagram.com/seuperfil"></label><label class="wide">Facebook<input id="configFacebook" type="text" inputmode="text" placeholder="@suapagina ou facebook.com/suapagina"></label><label class="wide">YouTube<input id="configYoutube" type="text" inputmode="text" placeholder="@seucanal ou youtube.com/@seucanal"></label><small class="wide">Digite a arroba ou cole o endereço do perfil. Os ícones oficiais aparecem na tela inicial quando houver um perfil salvo.</small>';
   configFormGrid.before(configSubnav);
   configFormGrid.before(configBrandView,configMoreView);
   const fieldView={configInstallAppName:'integrations',configPreferenceButtonLabel:'more',visualCartEnabled:'brand',configMenuTitle:'hero',configMenuTitleHidden:'hero',configMenuEyebrow:'hero',configMenuEyebrowHidden:'hero',configSpecificationsTitle:'more',configPageColor:'brand',configHeroEyebrowHidden:'hero',configFooterSloganHidden:'hero',configFooterAddressEnabled:'more',configFooterPhoneEnabled:'more',editHeroImage:'hero',heroPosition:'hero',editMapsUrl:'integrations'};
@@ -1537,7 +1540,8 @@
   for(const [key,title] of [
     ['add','Enviar para o carrinho'],
     ['whatsapp','Perguntar pelo WhatsApp'],
-    ['buy','Comprar agora']
+    ['buy','Comprar agora'],
+    ['preference','Preferência']
   ]){
     const label=document.createElement('label');
     const input=document.createElement('input');
