@@ -1589,7 +1589,7 @@
   configViews.hero.replaceChildren(heroImageGroup,heroTextGroup,menuTextGroup,pageImageGroup);
   const shortLinkGroup=makeHeroSettingsGroup('Encurtar link da vitrine');
   shortLinkGroup.querySelector('.hero-settings-fields').innerHTML='<p class="short-link-help">Cole o endereço público da vitrine e gere um link curto para compartilhar. O encurtamento é feito pelo serviço is.gd.</p><label class="wide">Endereço da vitrine<input id="shortLinkSource" type="url" inputmode="url" autocomplete="url" placeholder="https://..."></label><div class="short-link-actions"><button id="createShortLink" class="primary-button" type="button">Gerar link curto</button><button id="copyShortLink" class="text-button" type="button" hidden>Copiar link</button></div><a id="shortLinkResult" class="short-link-result" target="_blank" rel="noopener" hidden></a><p id="shortLinkStatus" class="short-link-status" role="status" aria-live="polite"></p>';
-  const defaultShortLinkSource=location.protocol==='https:'&&location.hostname.endsWith('github.io')?`${location.origin}${location.pathname}`:'https://franciscoasantos1988.github.io/AssisServi-osDigitais/';
+  const defaultShortLinkSource=location.protocol==='https:'&&location.hostname.endsWith('github.io')?`${location.origin}${location.pathname}`:'https://franciscoasantos1988.github.io/CatalogoAssis/';
   shortLinkGroup.querySelector('#shortLinkSource').value=defaultShortLinkSource;
   function showSavedShortLink(){
     const saved=String(business.shortUrl||read('saborNordesteBusiness',{}).shortUrl||'').trim();
@@ -1597,7 +1597,7 @@
     const result=shortLinkGroup.querySelector('#shortLinkResult');
     result.href=saved;result.textContent=saved;result.hidden=false;
     shortLinkGroup.querySelector('#copyShortLink').hidden=false;
-    shortLinkGroup.querySelector('#shortLinkStatus').textContent='Link curto salvo e pronto para copiar. O botão Compartilhar vitrine envia a prévia dinâmica da capa atual.';
+    shortLinkGroup.querySelector('#shortLinkStatus').textContent='Link curto salvo e pronto para copiar. Ao abrir, ele leva diretamente à vitrine.';
   }
   showSavedShortLink();
   configSubnav.addEventListener('click',event=>{if(event.target.closest('[data-config-view="more"]'))showSavedShortLink();});
@@ -1613,16 +1613,13 @@
       const parsed=new URL(source);
       if(parsed.protocol!=='https:')throw new Error('Use o endereço público começando com https://.');
       create.disabled=true;create.textContent='Gerando link…';
-      const preview=new URL(catalogEndpoint('sharePreview'));
-      preview.searchParams.set('target',parsed.href);
-      preview.searchParams.set('r',String(Date.now()));
-      const response=await fetch(catalogEndpoint('shortenUrl',{url:preview.href}),{cache:'no-store'});
+      const response=await fetch(catalogEndpoint('shortenUrl',{url:parsed.href}),{cache:'no-store'});
       if(!response.ok)throw new Error('Não foi possível acessar o serviço de encurtamento.');
       const data=await response.json();
       if(!data.shortUrl)throw new Error(data.error||'Não foi possível gerar o link curto.');
       result.href=data.shortUrl;result.textContent=data.shortUrl;result.hidden=false;copy.hidden=false;
-      business={...business,shortUrl:data.shortUrl,shortUrlMode:'drivePreviewV1'};localStorage.setItem('saborNordesteBusiness',JSON.stringify(business));
-      status.textContent=await syncToSheet({action:'saveBusiness',business})?'Link curto com prévia criado e salvo. O botão Compartilhar vitrine envia a prévia dinâmica atual.':'Link curto criado neste aparelho; a sincronização com a planilha está pendente.';
+      business={...business,shortUrl:data.shortUrl,shortUrlMode:'directVitrineV1'};localStorage.setItem('saborNordesteBusiness',JSON.stringify(business));
+      status.textContent=await syncToSheet({action:'saveBusiness',business})?'Link curto criado e salvo para abrir diretamente a vitrine.':'Link curto criado neste aparelho; a sincronização com a planilha está pendente.';
     }catch(error){status.textContent=error.message||'Não foi possível gerar o link curto.';}
     finally{create.disabled=false;create.textContent='Gerar link curto';}
   });

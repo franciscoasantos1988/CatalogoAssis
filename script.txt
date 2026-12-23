@@ -59,7 +59,7 @@ function coverDigest(bytes) {
 
 function sharePreviewResponse(params) {
   const target = String(params.target || '').trim();
-  const allowedPrefix = 'https://franciscoasantos1988.github.io/AssisServi-osDigitais/';
+  const allowedPrefix = 'https://franciscoasantos1988.github.io/';
   if (!target.startsWith(allowedPrefix) || /[<>"']/.test(target)) {
     return ContentService.createTextOutput('Link da vitrine invalido.').setMimeType(ContentService.MimeType.TEXT);
   }
@@ -83,7 +83,7 @@ function sharePreviewResponse(params) {
     '<meta http-equiv="refresh" content="0;url=' + escapeHtml(target) + '"><title>' + escapeHtml(title) + '</title></head><body>' +
     '<p>Abrindo a vitrine… <a href="' + escapeHtml(target) + '">Toque aqui para continuar</a>.</p>' +
     '<script>location.replace(' + JSON.stringify(target) + ');</script></body></html>';
-  return ContentService.createTextOutput(html).setMimeType(ContentService.MimeType.HTML);
+  return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
 
 // Execute uma vez no editor do Apps Script depois de configurar as propriedades.
@@ -153,26 +153,16 @@ function saveWhatsAppCover(data) {
   if (!match || match[1].length > 6000000) throw new Error('Imagem invalida ou muito grande.');
   const bytes = Utilities.base64Decode(match[1]);
   const properties = PropertiesService.getScriptProperties();
-  let id = properties.getProperty(WHATSAPP_COVER_PROPERTY);
-  let file;
-  if (id) {
-    file = DriveApp.getFileById(id);
-    const response = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files/' + encodeURIComponent(id) + '?uploadType=media', {
-      method: 'patch',
-      contentType: 'image/jpeg',
-      payload: bytes,
-      headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
-      muteHttpExceptions: true
-    });
-    if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
-      throw new Error('Nao foi possivel atualizar a capa. Confira se a API Google Drive esta habilitada no projeto Apps Script.');
-    }
-  } else {
-    file = catalogDriveFolder(true).createFile(Utilities.newBlob(bytes, 'image/jpeg', 'Capa WhatsApp.jpg'));
-    id = file.getId();
-    properties.setProperty(WHATSAPP_COVER_PROPERTY, id);
-  }
+  const folder = catalogDriveFolder(true);
+  const digest = coverDigest(bytes).slice(0, 20);
+  const filename = 'Capa WhatsApp ' + digest + '.jpg';
+  const matching = folder.getFilesByName(filename);
+  const file = matching.hasNext()
+    ? matching.next()
+    : folder.createFile(Utilities.newBlob(bytes, 'image/jpeg', filename));
+  const id = file.getId();
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  properties.setProperty(WHATSAPP_COVER_PROPERTY, id);
   const resourceKey = file.getResourceKey();
   return 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w1200' +
     (resourceKey ? '&resourcekey=' + encodeURIComponent(resourceKey) : '');
