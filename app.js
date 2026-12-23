@@ -1,4 +1,4 @@
-  (() => {
+(() => {
   'use strict';
   // Para transferir o backend para outra conta, atualize esta URL e publique o site.
   const FIXED_API_URL = 'https://script.google.com/macros/s/AKfycbyL9sYdGi6YyKOimX1iG9u3odETDLNVsTx1_Czzndg2skSvHHww-xQGw8m4t_lDcUR0/exec';
@@ -1719,11 +1719,8 @@
   $('#shareLaunch').addEventListener('click',async()=>{
     const sharedUrl=new URL(location.href);
     if(business.ogImageVersion)sharedUrl.searchParams.set('capa',business.ogImageVersion);
-    const previewUrl=new URL(catalogEndpoint('sharePreview'));
-    previewUrl.searchParams.set('target',sharedUrl.href);
-    previewUrl.searchParams.set('r',String(Date.now()));
-    const shareUrl=String(business.shortUrl||'').trim()||sharedUrl.href;
-    const shareData={title:business.name||document.title,text:`Confira a vitrine de ${business.name||'Assis Serviços Digitais'}`,url:shareUrl};
+    const savedShortUrl=String(business.shortUrl||read('saborNordesteBusiness',{}).shortUrl||'').trim();
+    const shareData={title:business.name||document.title,text:`Confira a vitrine de ${business.name||'Assis Serviços Digitais'}`,url:savedShortUrl||sharedUrl.href};
     if(navigator.share){
       if(!navigator.canShare||navigator.canShare(shareData)){
         try{await navigator.share(shareData);return;}catch(error){if(error.name==='AbortError')return;console.warn('O compartilhamento nativo não ficou disponível; oferecendo cópia do link.',error);}
