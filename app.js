@@ -1612,7 +1612,9 @@
       if(!response.ok)throw new Error('Não foi possível acessar o serviço de encurtamento.');
       const data=await response.json();
       if(!data.shortUrl)throw new Error(data.error||'Não foi possível gerar o link curto.');
-      result.href=data.shortUrl;result.textContent=data.shortUrl;result.hidden=false;copy.hidden=false;status.textContent='Link curto criado.';
+      result.href=data.shortUrl;result.textContent=data.shortUrl;result.hidden=false;copy.hidden=false;
+      business={...business,shortUrl:data.shortUrl};localStorage.setItem('saborNordesteBusiness',JSON.stringify(business));
+      status.textContent=await syncToSheet({action:'saveBusiness',business})?'Link curto salvo. O botão Compartilhar vitrine já vai usar este endereço.':'Link curto criado e ativo neste aparelho; a sincronização com a planilha está pendente.';
     }catch(error){status.textContent=error.message||'Não foi possível gerar o link curto.';}
     finally{create.disabled=false;create.textContent='Gerar link curto';}
   });
@@ -1709,7 +1711,7 @@
   $('#shareLaunch').addEventListener('click',async()=>{
     const sharedUrl=new URL(location.href);
     if(business.ogImageVersion)sharedUrl.searchParams.set('capa',business.ogImageVersion);
-    const shareData={title:business.name||document.title,text:`Confira a vitrine de ${business.name||'Assis Serviços Digitais'}`,url:sharedUrl.href};
+    const shareData={title:business.name||document.title,text:`Confira a vitrine de ${business.name||'Assis Serviços Digitais'}`,url:String(business.shortUrl||'').trim()||sharedUrl.href};
     if(navigator.share){
       const localCover=business.ogImageVersion&&localStorage.getItem('assisShareCoverDataVersion')===business.ogImageVersion?localStorage.getItem('assisShareCoverData'):'';
       const coverUrl=localCover||business.ogImage||business.heroImage||defaultOgImage;
