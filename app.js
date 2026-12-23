@@ -1,4 +1,4 @@
-(() => {
+  (() => {
   'use strict';
   // Para transferir o backend para outra conta, atualize esta URL e publique o site.
   const FIXED_API_URL = 'https://script.google.com/macros/s/AKfycbyL9sYdGi6YyKOimX1iG9u3odETDLNVsTx1_Czzndg2skSvHHww-xQGw8m4t_lDcUR0/exec';
