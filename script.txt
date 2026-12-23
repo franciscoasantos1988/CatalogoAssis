@@ -57,6 +57,35 @@ function coverDigest(bytes) {
     .map(byte => ('0' + (byte & 255).toString(16)).slice(-2)).join('');
 }
 
+function sharePreviewResponse(params) {
+  const target = String(params.target || '').trim();
+  const allowedPrefix = 'https://franciscoasantos1988.github.io/AssisServi-osDigitais/';
+  if (!target.startsWith(allowedPrefix) || /[<>"']/.test(target)) {
+    return ContentService.createTextOutput('Link da vitrine invalido.').setMimeType(ContentService.MimeType.TEXT);
+  }
+  const configSheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Configuracoes');
+  const business = configSheet ? readChunkedData(configSheet) : null;
+  let config = {};
+  try { config = business ? JSON.parse(business) : {}; } catch (error) {}
+  const title = String(config.ogTitle || config.name || 'Assis Serviços Digitais');
+  const description = String(config.tagline || 'Confira nossos produtos e serviços.');
+  const coverId = PropertiesService.getScriptProperties().getProperty(WHATSAPP_COVER_PROPERTY);
+  const imageUrl = coverId
+    ? 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(coverId) + '&sz=w1200'
+    : String(config.ogImage || '');
+  function escapeHtml(value) {
+    return String(value).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+  const html = '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">' +
+    '<meta property="og:type" content="website"><meta property="og:title" content="' + escapeHtml(title) + '">' +
+    '<meta property="og:description" content="' + escapeHtml(description) + '"><meta property="og:url" content="' + escapeHtml(target) + '">' +
+    (imageUrl ? '<meta property="og:image" content="' + escapeHtml(imageUrl) + '"><meta property="og:image:secure_url" content="' + escapeHtml(imageUrl) + '">' : '') +
+    '<meta http-equiv="refresh" content="0;url=' + escapeHtml(target) + '"><title>' + escapeHtml(title) + '</title></head><body>' +
+    '<p>Abrindo a vitrine… <a href="' + escapeHtml(target) + '">Toque aqui para continuar</a>.</p>' +
+    '<script>location.replace(' + JSON.stringify(target) + ');</script></body></html>';
+  return ContentService.createTextOutput(html).setMimeType(ContentService.MimeType.HTML);
+}
+
 // Execute uma vez no editor do Apps Script depois de configurar as propriedades.
 function initializeGitHubCoverPublishing() {
   githubCoverSettings();
@@ -440,6 +469,7 @@ function currentCatalogResetAt(ss) {
 
 function doGet(e) {
   const params = (e && e.parameter) || {};
+  if (params.action === 'sharePreview') return sharePreviewResponse(params);
   if (params.action === 'shortenUrl') {
     const longUrl = String(params.url || '').trim();
     if (longUrl.length > 2048 || !/^https:\/\/[^\s"'<>]+$/i.test(longUrl)) {
@@ -531,29 +561,15 @@ function doPost(e) {
       CacheService.getScriptCache().put('catalog:' + catalogRevision, JSON.stringify({ status: 'ok', resetAt: resetAt }), 21600);
     }
     if (payload.action === 'saveWhatsAppCover' && catalogRevision) {
-      const coverProps = PropertiesService.getScriptProperties();
-      if (githubCoverConfigured() && (!coverProps.getProperty('DRIVE_MANAGER_KEY') || payload.managerKey !== coverProps.getProperty('DRIVE_MANAGER_KEY'))) {
-        throw new Error('Informe a chave de gerenciamento do Google Drive para publicar a capa.');
-      }
       const imageUrl = saveWhatsAppCover(payload.image);
       const imageVersion = coverDigest(Utilities.base64Decode(payload.image.split(',')[1])).slice(0, 16);
-      if (githubCoverConfigured()) {
-        coverProps.setProperty('GITHUB_COVER_APPROVED_DIGEST', coverDigest(Utilities.base64Decode(payload.image.split(',')[1])));
-        coverProps.setProperty('GITHUB_COVER_STATUS', 'Aguardando publicacao automatica.');
-      }
       const configSheet = getOrCreateSheet(ss, 'Configuracoes');
       const current = readChunkedData(configSheet);
       const config = current ? JSON.parse(current) : {};
       config.ogImage = imageUrl;
       config.ogImageVersion = imageVersion;
       writeChunkedData(configSheet, JSON.stringify(config));
-      if (githubCoverConfigured()) {
-        // Publish now instead of waiting for the five-minute background trigger.
-        // Release the request lock so the publisher can acquire the script lock.
-        lock.releaseLock();
-        publishWhatsAppCoverToGitHub();
-      }
-      CacheService.getScriptCache().put('catalog:' + catalogRevision, JSON.stringify({ status: 'ok', imageUrl: imageUrl, imageVersion: imageVersion, githubAuto: githubCoverConfigured() }), 21600);
+      CacheService.getScriptCache().put('catalog:' + catalogRevision, JSON.stringify({ status: 'ok', imageUrl: imageUrl, imageVersion: imageVersion, previewAuto: true }), 21600);
     }
     if (payload.action === 'manageDriveAccount' && catalogRevision) {
       manageDriveAccount(payload);
