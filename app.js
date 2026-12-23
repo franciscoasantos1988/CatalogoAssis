@@ -1596,6 +1596,16 @@
   shortLinkGroup.querySelector('.hero-settings-fields').innerHTML='<p class="short-link-help">Cole o endereço público da vitrine e gere um link curto para compartilhar. O encurtamento é feito pelo serviço is.gd.</p><label class="wide">Endereço da vitrine<input id="shortLinkSource" type="url" inputmode="url" autocomplete="url" placeholder="https://..."></label><div class="short-link-actions"><button id="createShortLink" class="primary-button" type="button">Gerar link curto</button><button id="copyShortLink" class="text-button" type="button" hidden>Copiar link</button></div><a id="shortLinkResult" class="short-link-result" target="_blank" rel="noopener" hidden></a><p id="shortLinkStatus" class="short-link-status" role="status" aria-live="polite"></p>';
   const defaultShortLinkSource=location.protocol==='https:'&&location.hostname.endsWith('github.io')?`${location.origin}${location.pathname}`:'https://franciscoasantos1988.github.io/AssisServi-osDigitais/';
   shortLinkGroup.querySelector('#shortLinkSource').value=defaultShortLinkSource;
+  function showSavedShortLink(){
+    const saved=String(business.shortUrl||read('saborNordesteBusiness',{}).shortUrl||'').trim();
+    if(!saved)return;
+    const result=shortLinkGroup.querySelector('#shortLinkResult');
+    result.href=saved;result.textContent=saved;result.hidden=false;
+    shortLinkGroup.querySelector('#copyShortLink').hidden=false;
+    shortLinkGroup.querySelector('#shortLinkStatus').textContent='Link curto salvo. O botão Compartilhar vitrine usa este endereço.';
+  }
+  showSavedShortLink();
+  configSubnav.addEventListener('click',event=>{if(event.target.closest('[data-config-view="more"]'))showSavedShortLink();});
   configViews.more.insertBefore(shortLinkGroup,categoryTools);
   shortLinkGroup.querySelector('#createShortLink').addEventListener('click',async()=>{
     const source=shortLinkGroup.querySelector('#shortLinkSource').value.trim();
@@ -1711,7 +1721,8 @@
   $('#shareLaunch').addEventListener('click',async()=>{
     const sharedUrl=new URL(location.href);
     if(business.ogImageVersion)sharedUrl.searchParams.set('capa',business.ogImageVersion);
-    const shareData={title:business.name||document.title,text:`Confira a vitrine de ${business.name||'Assis Serviços Digitais'}`,url:String(business.shortUrl||'').trim()||sharedUrl.href};
+    const savedShortUrl=String(business.shortUrl||read('saborNordesteBusiness',{}).shortUrl||'').trim();
+    const shareData={title:business.name||document.title,text:`Confira a vitrine de ${business.name||'Assis Serviços Digitais'}`,url:savedShortUrl||sharedUrl.href};
     if(navigator.share){
       const localCover=business.ogImageVersion&&localStorage.getItem('assisShareCoverDataVersion')===business.ogImageVersion?localStorage.getItem('assisShareCoverData'):'';
       const coverUrl=localCover||business.ogImage||business.heroImage||defaultOgImage;
