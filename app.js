@@ -1597,7 +1597,7 @@
     const result=shortLinkGroup.querySelector('#shortLinkResult');
     result.href=saved;result.textContent=saved;result.hidden=false;
     shortLinkGroup.querySelector('#copyShortLink').hidden=false;
-    shortLinkGroup.querySelector('#shortLinkStatus').textContent='Link curto salvo e pronto para copiar. Ao abrir, ele leva diretamente à vitrine.';
+    shortLinkGroup.querySelector('#shortLinkStatus').textContent='Link curto salvo e pronto para copiar. A capa aparece na prévia; ao abrir, ele leva à vitrine.';
   }
   showSavedShortLink();
   configSubnav.addEventListener('click',event=>{if(event.target.closest('[data-config-view="more"]'))showSavedShortLink();});
@@ -1613,13 +1613,16 @@
       const parsed=new URL(source);
       if(parsed.protocol!=='https:')throw new Error('Use o endereço público começando com https://.');
       create.disabled=true;create.textContent='Gerando link…';
-      const response=await fetch(catalogEndpoint('shortenUrl',{url:parsed.href}),{cache:'no-store'});
+      const preview=new URL(catalogEndpoint('sharePreview'));
+      preview.searchParams.set('target',parsed.href);
+      preview.searchParams.set('r',String(Date.now()));
+      const response=await fetch(catalogEndpoint('shortenUrl',{url:preview.href}),{cache:'no-store'});
       if(!response.ok)throw new Error('Não foi possível acessar o serviço de encurtamento.');
       const data=await response.json();
       if(!data.shortUrl)throw new Error(data.error||'Não foi possível gerar o link curto.');
       result.href=data.shortUrl;result.textContent=data.shortUrl;result.hidden=false;copy.hidden=false;
-      business={...business,shortUrl:data.shortUrl,shortUrlMode:'directVitrineV1'};localStorage.setItem('saborNordesteBusiness',JSON.stringify(business));
-      status.textContent=await syncToSheet({action:'saveBusiness',business})?'Link curto criado e salvo para abrir diretamente a vitrine.':'Link curto criado neste aparelho; a sincronização com a planilha está pendente.';
+      business={...business,shortUrl:data.shortUrl,shortUrlMode:'drivePreviewV2'};localStorage.setItem('saborNordesteBusiness',JSON.stringify(business));
+      status.textContent=await syncToSheet({action:'saveBusiness',business})?'Link curto criado e salvo com a capa na prévia e abertura da vitrine.':'Link curto criado neste aparelho; a sincronização com a planilha está pendente.';
     }catch(error){status.textContent=error.message||'Não foi possível gerar o link curto.';}
     finally{create.disabled=false;create.textContent='Gerar link curto';}
   });
