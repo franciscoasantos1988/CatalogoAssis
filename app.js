@@ -1722,7 +1722,8 @@
     const previewUrl=new URL(catalogEndpoint('sharePreview'));
     previewUrl.searchParams.set('target',sharedUrl.href);
     previewUrl.searchParams.set('r',String(Date.now()));
-    const shareData={title:business.name||document.title,text:`Confira a vitrine de ${business.name||'Assis Serviços Digitais'}`,url:previewUrl.href};
+    const shareUrl=String(business.shortUrl||'').trim()||sharedUrl.href;
+    const shareData={title:business.name||document.title,text:`Confira a vitrine de ${business.name||'Assis Serviços Digitais'}`,url:shareUrl};
     if(navigator.share){
       if(!navigator.canShare||navigator.canShare(shareData)){
         try{await navigator.share(shareData);return;}catch(error){if(error.name==='AbortError')return;console.warn('O compartilhamento nativo não ficou disponível; oferecendo cópia do link.',error);}
