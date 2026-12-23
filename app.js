@@ -1724,34 +1724,6 @@
     const savedShortUrl=String(business.shortUrl||read('saborNordesteBusiness',{}).shortUrl||'').trim();
     const shareData={title:business.name||document.title,text:`Confira a vitrine de ${business.name||'Assis Serviços Digitais'}`,url:savedShortUrl||sharedUrl.href};
     if(navigator.share){
-      const localCover=business.ogImageVersion&&localStorage.getItem('assisShareCoverDataVersion')===business.ogImageVersion?localStorage.getItem('assisShareCoverData'):'';
-      const coverUrl=localCover||business.ogImage||business.heroImage||defaultOgImage;
-      if(coverUrl&&window.File&&navigator.canShare){
-        try{
-          let imageData=coverUrl;
-          const driveId=driveImageId(coverUrl);
-          if(driveId){
-            imageData=driveImageCache.get(driveId)||await readDrivePhoto(driveId);
-            if(!imageData?.startsWith('data:image/')){
-              const driveResponse=await fetch(catalogEndpoint('catalogImage',{fileId:driveId}),{cache:'no-store'});
-              if(!driveResponse.ok)throw new Error('Falha ao carregar foto do Drive');
-              const result=await driveResponse.json();
-              imageData=result.data;
-              if(!imageData?.startsWith('data:image/'))throw new Error('Foto do Drive indisponível');
-              void writeDrivePhoto(driveId,imageData);
-              driveImageCache.set(driveId,imageData);
-            }
-          }
-          const response=imageData.startsWith('data:image/')?await fetch(imageData):await fetch(imageData,{mode:'cors',cache:'force-cache'});
-          if(!response.ok)throw new Error('Não foi possível carregar a capa salva.');
-          const blob=await response.blob();
-          const mime=blob.type||'image/jpeg';
-          const extension=mime==='image/png'?'png':mime==='image/webp'?'webp':'jpg';
-          const coverFile=new File([blob],`capa-vitrine.${extension}`,{type:mime});
-          const withCover={...shareData,files:[coverFile]};
-          if(navigator.canShare(withCover)){await navigator.share(withCover);return;}
-        }catch(error){if(error.name==='AbortError')return;console.warn('Não foi possível anexar a capa salva; compartilhando o link da vitrine.',error);}
-      }
       if(!navigator.canShare||navigator.canShare(shareData)){
         try{await navigator.share(shareData);return;}catch(error){if(error.name==='AbortError')return;console.warn('O compartilhamento nativo não ficou disponível; oferecendo cópia do link.',error);}
       }
